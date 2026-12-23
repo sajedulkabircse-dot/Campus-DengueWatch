@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="max-width:720px;margin:auto;padding:1rem">
+<h2>Dashboard</h2>
+{% for r in reports %}
+<div style="border:1px solid #8886;border-radius:8px;padding:1rem;margin-bottom:1rem">
+  <b>#{{ r.id }} {{ r.get_category_display }}</b> ({{ r.get_status_display }})
+  <p>{{ r.note }}</p>
+  <a target="_blank" href="https://www.google.com/maps?q={{ r.latitude|stringformat:'f' }},{{ r.longitude|stringformat:'f' }}">View pin location</a><br>
+  {% if r.photo %}<img src="{{ r.photo.url }}" alt="Before" width="200">{% endif %}
+  {% if r.after_photo %}<img src="{{ r.after_photo.url }}" alt="After" width="200">{% endif %}
+  {% if r.resolved_note %}<p>Work note: {{ r.resolved_note }}</p>{% endif %}
+  {% if is_admin %}
+    {% if r.status == 'VISIBLE' or r.status == 'ASSIGNED' %}
+    <form method="post" action="{% url 'assign' r.id %}">{% csrf_token %}
+      <select name="team" required>{% for t in teams %}<option value="{{ t.id }}" {% if t.id == r.assigned_to_id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select>
+      <button>Assign spray team</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'delete' r.id %}" onsubmit="return confirm('Delete this report?')">{% csrf_token %}<button>Delete</button></form>
+  {% elif r.status == 'ASSIGNED' and r.assigned_to_id == user.id %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'spray' r.id %}">{% csrf_token %}
+      <input type="file" name="after_photo" accept="image/*" required>
+      <input name="note" placeholder="Work note" required>
+      <button>Mark as sprayed</button></form>
+  {% endif %}
+</div>
+{% empty %}<p>No reports yet.</p>{% endfor %}
+</div>
+{% endblock %}
